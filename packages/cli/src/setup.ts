@@ -56,6 +56,8 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
   const home = opts.homeDir ?? os.homedir();
   const hubUrl = (opts.hubUrl ?? "http://127.0.0.1:9200").replace(/\/$/, "");
   const providers = opts.providers ?? ["antigravity", "claude", "codex"];
+  const nodeBin = process.env.VIBEDECK_NODE_BIN || "node";
+  const quotedNode = nodeBin.includes(" ") ? `"${nodeBin}"` : nodeBin;
 
   const cliEntry = path.resolve(opts.repoRoot, "packages/cli/dist/index.js");
   const mcpEntry = path.resolve(opts.repoRoot, "packages/mcp-server/dist/index.js");
@@ -72,7 +74,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     backupIfExists(agyHooksPath, backups);
     const agyHooks = readJsonSafe(agyHooksPath);
     const hooksObj = ((agyHooks.hooks as Record<string, unknown>) ?? {}) as Record<string, unknown>;
-    const agyCmd = `node "${cliEntry}" hook antigravity`;
+    const agyCmd = `${quotedNode} "${cliEntry}" hook antigravity`;
     for (const ev of ["SessionStart", "PreInvocation", "PostInvocation", "Stop"]) {
       const existing = Array.isArray(hooksObj[ev]) ? (hooksObj[ev] as Array<Record<string, unknown>>) : [];
       if (!existing.some((h) => JSON.stringify(h).includes("vibedeck"))) {
@@ -96,7 +98,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     const agyMcp = readJsonSafe(agyMcpPath);
     const servers = ((agyMcp.mcpServers as Record<string, unknown>) ?? {}) as Record<string, unknown>;
     servers.vibedeck = {
-      command: "node",
+      command: nodeBin,
       args: [mcpEntry],
       env: { VIBEDECK_HUB_URL: hubUrl },
     };
@@ -154,7 +156,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
       unknown
     >;
     mcpServers.vibedeck = {
-      command: "node",
+      command: nodeBin,
       args: [mcpEntry],
       env: { VIBEDECK_HUB_URL: hubUrl },
     };
@@ -172,7 +174,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     backupIfExists(codexHooksPath, backups);
     const codexHooks = readJsonSafe(codexHooksPath);
     const hooksObj = ((codexHooks.hooks as Record<string, unknown>) ?? {}) as Record<string, unknown>;
-    const codexCmd = `node "${cliEntry}" hook codex`;
+    const codexCmd = `${quotedNode} "${cliEntry}" hook codex`;
 
     const codexEvents = [
       "SessionStart",
@@ -208,7 +210,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     backupIfExists(codexTomlPath, backups);
     const currentToml = fs.existsSync(codexTomlPath) ? fs.readFileSync(codexTomlPath, "utf8") : "";
     if (!currentToml.includes("[mcp_servers.vibedeck]")) {
-      const block = `\n# Added by vibedeck setup\n[mcp_servers.vibedeck]\ncommand = "node"\nargs = ["${mcpEntry.replace(/\\/g, "\\\\")}"]\n\n[mcp_servers.vibedeck.env]\nVIBEDECK_HUB_URL = "${hubUrl}"\n`;
+      const block = `\n# Added by vibedeck setup\n[mcp_servers.vibedeck]\ncommand = "${nodeBin.replace(/\\/g, "\\\\")}"\nargs = ["${mcpEntry.replace(/\\/g, "\\\\")}"]\n\n[mcp_servers.vibedeck.env]\nVIBEDECK_HUB_URL = "${hubUrl}"\n`;
       fs.mkdirSync(codexDir, { recursive: true });
       fs.writeFileSync(codexTomlPath, currentToml + block, "utf8");
       modifiedFiles.push(codexTomlPath);

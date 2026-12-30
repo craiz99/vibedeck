@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runs as root during macOS .pkg installation.
+# Resolves the logged-in desktop user so hooks, MCP configs, and the LaunchAgent
+# are installed into the user's real home directory rather than /var/root.
+
+CONSOLE_USER="$(stat -f '%Su' /dev/console || true)"
+if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
+  exit 0
+fi
+
+USER_UID="$(id -u "$CONSOLE_USER")"
+USER_HOME="$(dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory | awk '{print $2}')"
+if [[ -z "$USER_HOME" || ! -d "$USER_HOME" ]]; then
+  exit 0
+fi
+
+VIBEDECK_BIN="/usr/local/bin/vibedeck"
+PLIST_PATH="$USER_HOME/Library/LaunchAgents/com.vibedeck.daemon.plist"
+
+# 1. Wire Antigravity, Claude Code, and Codex hooks, MCP, and Agent Skill
+sudo -u "$CONSOLE_USER" -H "$VIBEDECK_BIN" setup --home "$USER_HOME" || true
+
+# 2. Write LaunchAgent plist & bootstrap into the logged-in user's GUI launchd domain
+sudo -u "$CONSOLE_USER" -H "$VIBEDECK_BIN" install-agent --home "$USER_HOME" --no-load || true
+
+if [[ -f "$PLIST_PATH" ]]; then
+  launchctl bootout "gui/$USER_UID" "$PLIST_PATH" >/dev/null 2>&1 || true
+  launchctl bootstrap "gui/$USER_UID" "$PLIST_PATH" >/dev/null 2>&1 || true
+fi
+
+exit 0
