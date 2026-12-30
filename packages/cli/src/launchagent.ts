@@ -6,6 +6,7 @@ export function generateLaunchAgentPlist(opts: {
   nodeBin: string;
   cliEntry: string;
   logDir: string;
+  homeDir: string;
 }): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30,7 +31,9 @@ export function generateLaunchAgentPlist(opts: {
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${path.join(os.homedir(), ".local/bin")}</string>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${path.join(opts.homeDir, ".local/bin")}</string>
+    <key>VIBEDECK_NODE_BIN</key>
+    <string>${opts.nodeBin}</string>
   </dict>
 </dict>
 </plist>
@@ -46,9 +49,10 @@ export function writeLaunchAgentFile(repoRoot: string, homeDir = os.homedir()): 
   const plistPath = path.join(plistDir, "com.vibedeck.daemon.plist");
   const cliEntry = path.resolve(repoRoot, "packages/cli/dist/index.js");
   const xml = generateLaunchAgentPlist({
-    nodeBin: process.execPath,
+    nodeBin: process.env.VIBEDECK_NODE_BIN || process.execPath,
     cliEntry,
     logDir,
+    homeDir,
   });
   fs.writeFileSync(plistPath, xml, "utf8");
   return plistPath;
