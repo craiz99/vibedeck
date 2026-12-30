@@ -25,13 +25,34 @@ function backupIfExists(filePath: string, backups: string[]): void {
   }
 }
 
-function readJsonSafe(filePath: string): Record<string, unknown> {
-  if (!fs.existsSync(filePath)) return {};
-  try {
-    return JSON.parse(fs.readFileSync(filePath, "utf8")) as Record<string, unknown>;
-  } catch {
-    return {};
+function requireObject(value: unknown, location: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`Expected a JSON object at ${location}`);
   }
+  return value as Record<string, unknown>;
+}
+
+function readSettings(filePath: string): Record<string, unknown> {
+  if (!fs.existsSync(filePath)) return {};
+  const contents = fs.readFileSync(filePath, "utf8");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(contents);
+  } catch (cause) {
+    throw new Error(`Invalid JSON in ${filePath}`, { cause });
+  }
+  return requireObject(parsed, filePath);
+}
+
+function settingsSection(settings: Record<string, unknown>, name: string, filePath: string) {
+  return settings[name] === undefined ? {} : requireObject(settings[name], `${filePath}.${name}`);
+}
+
+function hookEntries(hooks: Record<string, unknown>, event: string, filePath: string): unknown[] {
+  const entries = hooks[event];
+  if (entries === undefined) return [];
+  if (!Array.isArray(entries)) throw new Error(`Expected an array at ${filePath}.hooks.${event}`);
+  return entries;
 }
 
 function writeJson(filePath: string, data: Record<string, unknown>): void {
@@ -71,18 +92,18 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     const agyConfigDir = path.join(home, ".gemini", "config");
     const agyHooksPath = path.join(agyConfigDir, "hooks.json");
     backupIfExists(agyHooksPath, backups);
-    const agyHooks = readJsonSafe(agyHooksPath);
-    const hooksObj = ((agyHooks.hooks as Record<string, unknown>) ?? {}) as Record<string, unknown>;
+    const agyHooks = readSettings(agyHooksPath);
+    const hooksObj = settingsSection(agyHooks, "hooks", agyHooksPath);
     const agyCmd = `${quotedNode} "${cliEntry}" hook antigravity`;
     for (const ev of ["SessionStart", "PreInvocation", "PostInvocation", "Stop"]) {
-      const existing = Array.isArray(hooksObj[ev]) ? (hooksObj[ev] as Array<Record<string, unknown>>) : [];
+      const existing = hookEntries(hooksObj, ev, agyHooksPath);
       if (!existing.some((h) => JSON.stringify(h).includes("vibedeck"))) {
         existing.push({ type: "command", command: agyCmd, timeout: 5 });
       }
       hooksObj[ev] = existing;
     }
     for (const ev of ["PreToolUse", "PostToolUse"]) {
-      const existing = Array.isArray(hooksObj[ev]) ? (hooksObj[ev] as Array<Record<string, unknown>>) : [];
+      const existing = hookEntries(hooksObj, ev, agyHooksPath);
       if (!existing.some((h) => JSON.stringify(h).includes("vibedeck"))) {
         existing.push({ matcher: "*", hooks: [{ type: "command", command: agyCmd, timeout: 5 }] });
       }
@@ -94,8 +115,8 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
 
     const agyMcpPath = path.join(agyConfigDir, "mcp_config.json");
     backupIfExists(agyMcpPath, backups);
-    const agyMcp = readJsonSafe(agyMcpPath);
-    const servers = ((agyMcp.mcpServers as Record<string, unknown>) ?? {}) as Record<string, unknown>;
+    const agyMcp = readSettings(agyMcpPath);
+    const servers = settingsSection(agyMcp, "mcpServers", agyMcpPath);
     servers.vibedeck = {
       command: nodeBin,
       args: [mcpEntry],
@@ -113,8 +134,8 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     const claudeDir = path.join(home, ".claude");
     const settingsPath = path.join(claudeDir, "settings.json");
     backupIfExists(settingsPath, backups);
-    const settings = readJsonSafe(settingsPath);
-    const hooksObj = ((settings.hooks as Record<string, unknown>) ?? {}) as Record<string, unknown>;
+    const settings = readSettings(settingsPath);
+    const hooksObj = settingsSection(settings, "hooks", settingsPath);
     const hookUrl = `${hubUrl}/hooks/claude`;
 
     const claudeEvents = [
@@ -128,7 +149,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
       "Stop",
     ];
     for (const ev of claudeEvents) {
-      const existing = Array.isArray(hooksObj[ev]) ? (hooksObj[ev] as Array<Record<string, unknown>>) : [];
+      const existing = hookEntries(hooksObj, ev, settingsPath);
       if (!existing.some((h) => JSON.stringify(h).includes("/hooks/claude"))) {
         existing.push({
           matcher: "",
@@ -149,11 +170,8 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
 
     const claudeJsonPath = path.join(home, ".claude.json");
     backupIfExists(claudeJsonPath, backups);
-    const claudeJson = readJsonSafe(claudeJsonPath);
-    const mcpServers = ((claudeJson.mcpServers as Record<string, unknown>) ?? {}) as Record<
-      string,
-      unknown
-    >;
+    const claudeJson = readSettings(claudeJsonPath);
+    const mcpServers = settingsSection(claudeJson, "mcpServers", claudeJsonPath);
     mcpServers.vibedeck = {
       command: nodeBin,
       args: [mcpEntry],
@@ -171,8 +189,8 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
     const codexDir = path.join(home, ".codex");
     const codexHooksPath = path.join(codexDir, "hooks.json");
     backupIfExists(codexHooksPath, backups);
-    const codexHooks = readJsonSafe(codexHooksPath);
-    const hooksObj = ((codexHooks.hooks as Record<string, unknown>) ?? {}) as Record<string, unknown>;
+    const codexHooks = readSettings(codexHooksPath);
+    const hooksObj = settingsSection(codexHooks, "hooks", codexHooksPath);
     const codexCmd = `${quotedNode} "${cliEntry}" hook codex`;
 
     const codexEvents = [
@@ -187,7 +205,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
       "Stop",
     ];
     for (const ev of codexEvents) {
-      const existing = Array.isArray(hooksObj[ev]) ? (hooksObj[ev] as Array<Record<string, unknown>>) : [];
+      const existing = hookEntries(hooksObj, ev, codexHooksPath);
       if (!existing.some((h) => JSON.stringify(h).includes("hook codex"))) {
         existing.push({
           hooks: [
