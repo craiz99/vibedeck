@@ -1,15 +1,15 @@
+import { isDeepStrictEqual } from "node:util";
 import type { LogicalKeySlot } from "@vibedeck/core";
 
 interface ActiveHold {
-  startedAt: number;
-  durationMs: number;
-  completed: boolean;
+  slot: LogicalKeySlot;
   tickTimer: ReturnType<typeof setInterval>;
   completeTimer: ReturnType<typeof setTimeout>;
 }
 
 export interface HoldControllerCallbacks {
   getSlot(keyIndex: number): LogicalKeySlot | undefined;
+  getHoldTarget?(slot: LogicalKeySlot): unknown;
   onProgress(keyIndex: number, progress: number | null): void;
   onTrigger(slot: LogicalKeySlot): void;
   onShortTapBlocked?(slot: LogicalKeySlot): void;
@@ -29,10 +29,9 @@ export class HoldController {
   }
 
   handleKeyDown(keyIndex: number): void {
+    this.cancelHold(keyIndex);
     const slot = this.cb.getSlot(keyIndex);
     if (!slot || slot.onPress.type === "none") return;
-
-    this.cancelHold(keyIndex);
 
     if (!slot.requireHold) {
       this.cb.onTrigger(slot);
@@ -40,6 +39,7 @@ export class HoldController {
     }
 
     const durationMs = Math.max(200, slot.holdDurationMs ?? 1500);
+    const target = this.cb.getHoldTarget?.(slot);
     const startedAt = Date.now();
     this.cb.onProgress(keyIndex, 0.05);
 
@@ -50,20 +50,21 @@ export class HoldController {
     }, 75);
 
     const completeTimer = setTimeout(() => {
-      const current = this.holds.get(keyIndex);
-      if (!current) return;
-      current.completed = true;
-      clearInterval(current.tickTimer);
-      this.holds.delete(keyIndex);
-      this.cb.onProgress(keyIndex, null);
-      const latestSlot = this.cb.getSlot(keyIndex) ?? slot;
-      this.cb.onTrigger(latestSlot);
+      this.cancelHold(keyIndex);
+      // Progress redraws rebuild the slot, but must never transfer a hold to a new action.
+      const latest = this.cb.getSlot(keyIndex);
+      if (
+        latest?.requireHold &&
+        latest.holdDurationMs === slot.holdDurationMs &&
+        isDeepStrictEqual(latest.onPress, slot.onPress) &&
+        this.cb.getHoldTarget?.(latest) === target
+      ) {
+        this.cb.onTrigger(slot);
+      }
     }, durationMs);
 
     this.holds.set(keyIndex, {
-      startedAt,
-      durationMs,
-      completed: false,
+      slot,
       tickTimer,
       completeTimer,
     });
@@ -72,11 +73,8 @@ export class HoldController {
   handleKeyUp(keyIndex: number): void {
     const active = this.holds.get(keyIndex);
     if (!active) return;
-    if (!active.completed) {
-      const slot = this.cb.getSlot(keyIndex);
-      this.cancelHold(keyIndex);
-      if (slot) this.cb.onShortTapBlocked?.(slot);
-    }
+    this.cancelHold(keyIndex);
+    this.cb.onShortTapBlocked?.(active.slot);
   }
 
   cancelHold(keyIndex: number): void {

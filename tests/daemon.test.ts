@@ -49,9 +49,7 @@ describe("@vibedeck/daemon integration", () => {
       }),
     }).then((r) => r.json());
 
-    // Wait briefly for overlay to activate
-    await new Promise((r) => setTimeout(r, 40));
-    expect(daemon.store.getSnapshot().activeView.kind).toBe("decision");
+    await expect.poll(() => daemon.store.getSnapshot().activeView.kind).toBe("decision");
 
     // Key 10 is APPROVE on the safe permission overlay
     driver.tap(10);
@@ -90,8 +88,7 @@ describe("@vibedeck/daemon integration", () => {
       }),
     }).then((r) => r.json());
 
-    await new Promise((r) => setTimeout(r, 40));
-    expect(daemon.store.buildLogicalKeys()[10]!.requireHold).toBe(true);
+    await expect.poll(() => daemon.store.buildLogicalKeys()[10]!.requireHold).toBe(true);
 
     // 1. Short tap must NOT approve!
     driver.emitKeyDown(10);
