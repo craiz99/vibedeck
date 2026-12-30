@@ -20,7 +20,16 @@ VibeDeck turns your physical Stream Deck MK.2 into a real-time, two-way vibe-cod
 
 ## Quick Start (macOS)
 
-### One-Command Install (Recommended)
+### Option 1: Single-File macOS `.pkg` Installer (Zero Dependencies)
+
+Download the latest `VibeDeck-v*-macos-arm64.pkg` (Apple Silicon) or `VibeDeck-v*-macos-x64.pkg` (Intel) from **[GitHub Releases](https://github.com/craiz99/vibedeck/releases)**. It bundles Node.js 22 + VibeDeck, installs `/usr/local/bin/vibedeck`, wires Antigravity/Claude/Codex, and starts the LaunchAgent automatically:
+
+```bash
+# Install from terminal (bypasses unsigned Gatekeeper prompt), or Right-click -> Open in Finder:
+sudo installer -pkg ~/Downloads/VibeDeck-v0.1.0-macos-arm64.pkg -target /
+```
+
+### Option 2: One-Command Install Script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/install-macos.sh | bash
