@@ -12,12 +12,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
+      - name: Verify pnpm version against package.json
+        run: |
+          expected=$(node -p "require('./package.json').packageManager.split('+')[0]")
+          actual="pnpm@$(pnpm --version)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Expected $expected but found $actual"
+            exit 1
+          fi
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
