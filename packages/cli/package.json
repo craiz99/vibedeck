@@ -1,0 +1,25 @@
+{
+  "name": "@vibedeck/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "vibedeck": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vibedeck/core": "workspace:*",
+    "@vibedeck/daemon": "workspace:*",
+    "@vibedeck/driver-hid": "workspace:*"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@vibedeck/daemon",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vibedeck/adapters": "workspace:*",
+    "@vibedeck/core": "workspace:*",
+    "@vibedeck/driver-hid": "workspace:*",
+    "@vibedeck/elgato-plugin": "workspace:*",
+    "@vibedeck/renderer": "workspace:*",
+    "ws": "^8.18.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.0"
+  }
+}

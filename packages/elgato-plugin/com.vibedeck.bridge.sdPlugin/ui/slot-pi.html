@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VibeDeck Slot Settings</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px; color: #d8d8d8; background: #2d2d2d; margin: 12px; }
+    label { display: block; margin-bottom: 10px; }
+    span { display: block; margin-bottom: 4px; color: #9a9a9a; }
+    input, select { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 4px; border: 1px solid #444; background: #1e1e1e; color: #fff; }
+  </style>
+</head>
+<body>
+  <label>
+    <span>VibeDeck Key Slot (0 = R1C1 ... 14 = R3C5)</span>
+    <select id="slotIndex"></select>
+  </label>
+  <label>
+    <span>Daemon WebSocket URL</span>
+    <input id="daemonUrl" type="text" value="ws://127.0.0.1:9200/bridge/elgato" />
+  </label>
+  <script>
+    const sel = document.getElementById("slotIndex");
+    for (let i = 0; i < 15; i++) {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `Key ${i} (Row ${Math.floor(i / 5) + 1}, Col ${(i % 5) + 1})`;
+      sel.appendChild(opt);
+    }
+    let ws, uuid, settings = { slotIndex: 0, daemonUrl: "ws://127.0.0.1:9200/bridge/elgato" };
+    function connectElgatoStreamDeckSocket(port, pluginUUID, registerEvent, _info, actionInfo) {
+      uuid = pluginUUID;
+      try {
+        const parsed = JSON.parse(actionInfo);
+        if (parsed.payload && parsed.payload.settings) {
+          settings = Object.assign(settings, parsed.payload.settings);
+        }
+      } catch {}
+      sel.value = String(settings.slotIndex ?? 0);
+      document.getElementById("daemonUrl").value = settings.daemonUrl || "ws://127.0.0.1:9200/bridge/elgato";
+      ws = new WebSocket(`ws://127.0.0.1:${port}`);
+      ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+    }
+    function save() {
+      settings.slotIndex = Number(sel.value);
+      settings.daemonUrl = document.getElementById("daemonUrl").value.trim() || "ws://127.0.0.1:9200/bridge/elgato";
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ event: "setSettings", context: uuid, payload: settings }));
+      }
+    }
+    sel.addEventListener("change", save);
+    document.getElementById("daemonUrl").addEventListener("change", save);
+  </script>
+</body>
+</html>

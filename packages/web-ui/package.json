@@ -1,0 +1,9 @@
+{
+  "name": "@vibedeck/web-ui",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"console.log('web-ui static assets ready')\"",
+    "typecheck": "node -e \"console.log('web-ui static ok')\""
+  }
+}

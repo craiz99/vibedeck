@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeDeck — Live Stream Deck MK.2 Mirror &amp; Config Studio</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0e14;
+      --card: #131823;
+      --border: #242d3f;
+      --fg: #eef2f8;
+      --muted: #93a1b7;
+      --primary: #38bdf8;
+      --primary-fg: #08121c;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fb;
+        --card: #ffffff;
+        --border: #d8e0ec;
+        --fg: #0f172a;
+        --muted: #526075;
+        --primary: #0284c7;
+        --primary-fg: #ffffff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.45; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--primary); color: var(--primary-fg); font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+    h1 { margin: 0; font-size: 18px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+    .badge { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--success); }
+    .tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-top: 16px; overflow-x: auto; }
+    [role="tab"] { position: relative; background: none; border: 0; color: var(--muted); padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    [role="tab"][aria-selected="true"] { color: var(--primary); }
+    [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 3px solid var(--primary); }
+    .panel-inner { padding-top: 20px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .panel-inner { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h2 { margin: 0 0 8px; font-size: 14px; }
+    .deck-chassis { background: linear-gradient(160deg, #24262b, #121418); border: 1px solid #30343d; border-radius: 18px; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.4); }
+    .deck-well { background: #08090c; border-radius: 12px; padding: 14px; }
+    .deck-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .deck-key { aspect-ratio: 1; padding: 0; border-radius: 12px; border: 2px solid #242936; background: #0d0f14; overflow: hidden; cursor: pointer; transition: transform 80ms ease; user-select: none; touch-action: manipulation; }
+    .deck-key:active { transform: scale(0.94); }
+    .deck-key svg { width: 100%; height: 100%; display: block; }
+    .deck-key.pulse-amber { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.45); }
+    .deck-key.pulse-red { border-color: #ef4444; box-shadow: 0 0 14px rgba(239,68,68,0.55); }
+    .deck-key.pulse-purple { border-color: #a855f7; box-shadow: 0 0 14px rgba(168,85,247,0.5); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn { padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 12px; cursor: pointer; }
+    .btn:hover { border-color: var(--primary); }
+    .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; font-weight: 600; }
+    .logs { font-family: ui-monospace, Menlo, monospace; font-size: 12px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-item { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .config-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .cfg-slot { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); text-align: left; cursor: pointer; font-size: 12px; }
+    .cfg-slot.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input, select, textarea { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 12px; font-family: inherit; }
+    pre { margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: auto; max-height: 460px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">VD</div>
+        <div>
+          <h1>VibeDeck Control Center</h1>
+          <div class="muted">Live Elgato Stream Deck MK.2 Mirror &amp; Visual Config Studio</div>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge"><span id="wsDot" class="dot"></span><span id="wsStatus">Connecting…</span></span>
+        <span class="badge" id="hwBadge">Driver: --</span>
+        <span class="badge" id="machineBadge">Machine: --</span>
+      </div>
+    </header>
+
+    <div role="tablist" aria-label="VibeDeck Views" class="tablist">
+      <button type="button" role="tab" id="tab-mirror" aria-selected="true" tabindex="0">Live Virtual Deck</button>
+      <button type="button" role="tab" id="tab-config" aria-selected="false" tabindex="-1">Config Studio &amp; YAML</button>
+    </div>
+
+    <div role="tabpanel" id="panel-mirror" aria-labelledby="tab-mirror" tabindex="0">
+      <div class="panel-inner">
+        <div class="stack">
+          <div class="card">
+            <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+              <strong>Test &amp; Simulate Events</strong>
+              <span id="viewBadge" class="muted">View: home</span>
+            </div>
+            <div class="row">
+              <button type="button" class="btn" data-sim="quotas">Sample Quotas</button>
+              <button type="button" class="btn" data-sim="perm-safe">Claude Permission (Safe)</button>
+              <button type="button" class="btn" data-sim="perm-risky">Codex Permission (Risky · Hold)</button>
+              <button type="button" class="btn" data-sim="mcp-choice">Antigravity MCP Choice</button>
+              <button type="button" class="btn" data-sim="agent-page">Agent Page (Release)</button>
+            </div>
+          </div>
+
+          <div class="deck-chassis">
+            <div class="row" style="justify-content: space-between; margin-bottom: 10px; color: #9ca3af; font-size: 12px; font-family: ui-monospace, monospace;">
+              <span>ELGATO · STREAM DECK MK.2</span>
+              <span>Click or Hold keys directly</span>
+            </div>
+            <div class="deck-well">
+              <div id="deckGrid" class="deck-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h2>Selected Key Inspector</h2>
+            <div id="inspector" class="muted">Hover or click any key on the deck to see its live binding.</div>
+          </div>
+          <div class="card">
+            <h2>Live Daemon Event Log</h2>
+            <div id="eventLog" class="logs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-config" aria-labelledby="tab-config" hidden="until-found">
+      <div class="panel-inner">
+        <div class="stack">
+          <div class="card">
+            <div class="row" style="justify-content: space-between;">
+              <h2>Home 5×3 Layout Editor</h2>
+              <button type="button" id="saveConfigBtn" class="btn primary">Save &amp; Hot-Reload</button>
+            </div>
+            <div id="configGrid" class="config-grid"></div>
+            <div class="form-grid">
+              <label>Slot Role
+                <select id="slotRole">
+                  <option value="quota">quota</option>
+                  <option value="jobs">jobs</option>
+                  <option value="session">session</option>
+                  <option value="agent_slot">agent_slot</option>
+                  <option value="action">action</option>
+                </select>
+              </label>
+              <label>Target
+                <input id="slotTarget" type="text" />
+              </label>
+              <label>Label
+                <input id="slotLabel" type="text" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Machine, Hardware &amp; Safety Rails</h2>
+            <div class="form-grid">
+              <label>Machine Name <input id="cfgMachineName" type="text" /></label>
+              <label>Topology Role
+                <select id="cfgRole">
+                  <option value="standalone">standalone</option>
+                  <option value="hub">hub</option>
+                  <option value="spoke">spoke</option>
+                </select>
+              </label>
+              <label>Hardware Driver
+                <select id="cfgDriver">
+                  <option value="hid">hid</option>
+                  <option value="elgato-plugin">elgato-plugin</option>
+                  <option value="virtual">virtual</option>
+                </select>
+              </label>
+              <label>Hold Duration (ms) <input id="cfgHoldMs" type="number" min="400" max="5000" step="100" /></label>
+            </div>
+            <div id="saveStatus" class="muted" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Live <code style="font-family: ui-monospace, monospace;">config.yaml</code></h2>
+          <pre id="yamlView">Loading…</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAEMON_PORT = "__VIBEDECK_DAEMON_PORT__".startsWith("__") ? "9200" : "__VIBEDECK_DAEMON_PORT__";
+    const API_BASE = `http://127.0.0.1:${DAEMON_PORT}`;
+    const WS_URL = `ws://127.0.0.1:${DAEMON_PORT}/ws/mirror`;
+
+    // Accessible Tabs (aria-selected, arrow keys, hidden="until-found", beforematch)
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    function activateTab(tab, focusTab) {
+      tabs.forEach((t, i) => {
+        const sel = t === tab;
+        t.setAttribute("aria-selected", String(sel));
+        t.tabIndex = sel ? 0 : -1;
+        if (sel) {
+          panels[i].removeAttribute("hidden");
+          panels[i].tabIndex = 0;
+        } else {
+          panels[i].setAttribute("hidden", "until-found");
+          panels[i].removeAttribute("tabindex");
+        }
+      });
+      if (focusTab) tab.focus();
+    }
+    tabs.forEach((t, idx) => {
+      t.addEventListener("click", () => activateTab(t, false));
+      t.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); activateTab(tabs[(idx + 1) % tabs.length], true); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); activateTab(tabs[(idx - 1 + tabs.length) % tabs.length], true); }
+      });
+    });
+    panels.forEach((p, idx) => p.addEventListener("beforematch", () => activateTab(tabs[idx], false)));
+
+    let ws = null;
+    let currentConfig = null;
+    let selectedSlot = 0;
+
+    function sendKey(type, keyIndex) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type, keyIndex }));
+      } else {
+        const action = type === "keyDown" ? "down" : "up";
+        fetch(`${API_BASE}/api/keys/${keyIndex}/${action}`, { method: "POST" }).catch(() => {});
+      }
+    }
+
+    function renderState(state) {
+      document.getElementById("hwBadge").textContent = `Driver: ${state.driver}${state.connectedHardware ? " (connected)" : ""}`;
+      document.getElementById("machineBadge").textContent = `${state.role}: ${state.machineName}`;
+      document.getElementById("viewBadge").textContent = `View: ${state.activeView.kind}`;
+
+      const grid = document.getElementById("deckGrid");
+      grid.innerHTML = "";
+      (state.renderedKeys || []).forEach((k) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `deck-key ${k.pulse ? "pulse-" + k.pulse : ""}`;
+        btn.setAttribute("aria-label", `Key ${k.keyIndex}: ${k.description}`);
+        btn.innerHTML = k.svg;
+        const showInfo = () => {
+          document.getElementById("inspector").textContent = `Key ${k.keyIndex}: ${k.description}${k.requireHold ? ` (Hold ${k.holdDurationMs}ms)` : ""}`;
+        };
+        btn.addEventListener("mouseenter", showInfo);
+        btn.addEventListener("focus", showInfo);
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); showInfo(); sendKey("keyDown", k.keyIndex); });
+        btn.addEventListener("pointerup", () => sendKey("keyUp", k.keyIndex));
+        btn.addEventListener("pointerleave", () => sendKey("keyUp", k.keyIndex));
+        btn.addEventListener("pointercancel", () => sendKey("keyUp", k.keyIndex));
+        grid.appendChild(btn);
+      });
+
+      const logEl = document.getElementById("eventLog");
+      logEl.innerHTML = (state.logs || []).slice(0, 25).map((l) => `
+        <div class="log-item">
+          <span class="muted">${new Date(l.timestamp).toTimeString().slice(0, 8)}</span>
+          <strong style="min-width: 64px; text-transform: uppercase;">${l.source}</strong>
+          <span>${l.message.replace(/</g, "&lt;")}</span>
+        </div>
+      `).join("");
+    }
+
+    function connectWs() {
+      ws = new WebSocket(WS_URL);
+      ws.onopen = () => {
+        document.getElementById("wsDot").classList.add("ok");
+        document.getElementById("wsStatus").textContent = "Live Mirror Connected";
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "state") renderState(msg.payload);
+      };
+      ws.onclose = () => {
+        document.getElementById("wsDot").classList.remove("ok");
+        document.getElementById("wsStatus").textContent = "Reconnecting…";
+        setTimeout(connectWs, 1500);
+      };
+    }
+
+    async function loadConfig() {
+      const res = await fetch(`${API_BASE}/api/config`);
+      const data = await res.json();
+      currentConfig = data.config;
+      document.getElementById("yamlView").textContent = data.yaml;
+      document.getElementById("cfgMachineName").value = currentConfig.machine.name;
+      document.getElementById("cfgRole").value = currentConfig.machine.role;
+      document.getElementById("cfgDriver").value = currentConfig.hardware.driver;
+      document.getElementById("cfgHoldMs").value = currentConfig.safety.hold_duration_ms;
+      renderConfigGrid();
+    }
+
+    function renderConfigGrid() {
+      if (!currentConfig) return;
+      const el = document.getElementById("configGrid");
+      el.innerHTML = "";
+      currentConfig.home_layout.forEach((slot, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cfg-slot ${idx === selectedSlot ? "selected" : ""}`;
+        btn.innerHTML = `<div class="muted">#${slot.key}</div><strong>${slot.label || slot.target}</strong><div class="muted">${slot.role}</div>`;
+        btn.addEventListener("click", () => {
+          selectedSlot = idx;
+          syncSlotForm();
+          renderConfigGrid();
+        });
+        el.appendChild(btn);
+      });
+      syncSlotForm();
+    }
+
+    function syncSlotForm() {
+      const s = currentConfig.home_layout[selectedSlot];
+      document.getElementById("slotRole").value = s.role;
+      document.getElementById("slotTarget").value = s.target;
+      document.getElementById("slotLabel").value = s.label || "";
+    }
+
+    ["slotRole", "slotTarget", "slotLabel"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (!currentConfig) return;
+        const s = currentConfig.home_layout[selectedSlot];
+        s.role = document.getElementById("slotRole").value;
+        s.target = document.getElementById("slotTarget").value || "any";
+        s.label = document.getElementById("slotLabel").value || undefined;
+        renderConfigGrid();
+      });
+    });
+
+    document.getElementById("saveConfigBtn").addEventListener("click", async () => {
+      if (!currentConfig) return;
+      currentConfig.machine.name = document.getElementById("cfgMachineName").value || "macbook";
+      currentConfig.machine.role = document.getElementById("cfgRole").value;
+      currentConfig.hardware.driver = document.getElementById("cfgDriver").value;
+      currentConfig.safety.hold_duration_ms = Number(document.getElementById("cfgHoldMs").value) || 1500;
+      const res = await fetch(`${API_BASE}/api/config`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config: currentConfig }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("yamlView").textContent = data.yaml;
+        document.getElementById("saveStatus").textContent = "Saved & hot-reloaded config.yaml ✓";
+      } else {
+        document.getElementById("saveStatus").textContent = `Error: ${data.error}`;
+      }
+    });
+
+    document.querySelectorAll("[data-sim]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        fetch(`${API_BASE}/api/simulate/${btn.dataset.sim}`, { method: "POST" }).catch(() => {});
+      });
+    });
+
+    connectWs();
+    loadConfig().catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "VibeDeck Bridge",
+  "Version": "0.1.0.0",
+  "Author": "VibeDeck",
+  "Description": "Coexistence bridge connecting Elgato Stream Deck keys to the VibeDeck daemon for Antigravity, Codex, and Claude Code.",
+  "Category": "VibeDeck",
+  "CategoryIcon": "imgs/category",
+  "Icon": "imgs/plugin",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
+  ],
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.6"
+  },
+  "UUID": "com.vibedeck.bridge",
+  "Actions": [
+    {
+      "UUID": "com.vibedeck.bridge.slot",
+      "Name": "VibeDeck Dynamic Slot",
+      "Tooltip": "Renders a live VibeDeck key (0-14) synced from the local VibeDeck daemon",
+      "Icon": "imgs/slot",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "ui/slot-pi.html",
+      "States": [
+        {
+          "Image": "imgs/slot",
+          "TitleAlignment": "middle"
+        }
+      ]
+    }
+  ]
+}
