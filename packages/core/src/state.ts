@@ -259,13 +259,23 @@ export class DeckStateStore extends EventEmitter {
   }
 
   removeDecision(decisionId: string): PendingDecision | undefined {
+    const dec = this.deleteDecision(decisionId);
+    if (dec) this.emitChange();
+    return dec;
+  }
+
+  // Expiration batches changes so listeners only see the final queue.
+  private deleteDecision(decisionId: string): PendingDecision | undefined {
     const dec = this.decisions.get(decisionId);
     if (!dec) return undefined;
     this.decisions.delete(decisionId);
 
     if (dec.kind === "permission") {
       const sess = this.sessions.get(dec.sessionId);
-      if (sess && sess.status === "awaiting_permission") {
+      const stillWaiting = Array.from(this.decisions.values()).some(
+        (pending) => pending.kind === "permission" && pending.sessionId === dec.sessionId
+      );
+      if (sess?.status === "awaiting_permission" && !stillWaiting) {
         sess.status = "working";
       }
     }
@@ -276,7 +286,6 @@ export class DeckStateStore extends EventEmitter {
         ? { kind: "decision", decisionId: nextPending.id }
         : { kind: "home" };
     }
-    this.emitChange();
     return dec;
   }
 
@@ -507,10 +516,7 @@ export class DeckStateStore extends EventEmitter {
     }
     for (const [id, dec] of this.decisions.entries()) {
       if (Date.parse(dec.expiresAt) <= nowMs) {
-        this.decisions.delete(id);
-        if (this.activeView.kind === "decision" && this.activeView.decisionId === id) {
-          this.activeView = { kind: "home" };
-        }
+        this.deleteDecision(id);
         changed = true;
       }
     }
