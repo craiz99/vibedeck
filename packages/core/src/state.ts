@@ -885,13 +885,13 @@ export class DeckStateStore extends EventEmitter {
             }
           : {
               kind: "status",
-              tag: `MCP·${truncate(slot.ownerAgent.toUpperCase(), 5)}`,
+              tag: truncate(slot.ownerAgent.toUpperCase(), 6),
               title: truncate(slot.title, 9),
               value: truncate(slot.value ?? "", 9),
               subtitle: truncate(slot.subtitle ?? slot.machineName, 10),
               bg: slot.bg ?? "#0b221a",
               accent: slot.color ?? "#2dd4bf",
-              pill: slot.danger ? "HOLD" : "LIVE",
+              pill: slot.danger ? "HOLD" : "MCP",
             };
 
     return {
