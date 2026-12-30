@@ -110,12 +110,16 @@ describe("MCP server & CLI setup E2E", () => {
         fs.readFileSync(path.join(tmpHome, ".claude/settings.json"), "utf8")
       );
       expect(claudeSettings.hooks.PermissionRequest[0].hooks[0].type).toBe("http");
+      expect(claudeSettings.hooks.PermissionRequest[0].hooks[0].timeout).toBeGreaterThan(300);
+      expect(claudeSettings.hooks.Stop[0].hooks[0].timeout).toBe(5);
 
       // Codex
       const codexHooks = JSON.parse(
         fs.readFileSync(path.join(tmpHome, ".codex/hooks.json"), "utf8")
       );
       expect(codexHooks.hooks.PermissionRequest).toBeDefined();
+      expect(codexHooks.hooks.PermissionRequest[0].hooks[0].timeout).toBeGreaterThan(300);
+      expect(codexHooks.hooks.Stop[0].hooks[0].timeout).toBe(5);
       const codexToml = fs.readFileSync(path.join(tmpHome, ".codex/config.toml"), "utf8");
       expect(codexToml).toContain("[mcp_servers.vibedeck]");
     } finally {

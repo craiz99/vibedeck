@@ -6,6 +6,7 @@ import {
   DeckStateStore,
   VirtualDeckDriver,
   VibeDeckConfigSchema,
+  SPOKE_TIMEOUT_SECONDS,
   getDefaultConfigPath,
   parseListenAddress,
   saveConfigFile,
@@ -558,7 +559,7 @@ export class VibeDeckDaemon {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ ...rawBody, machine_name: cfg.machine.name }),
-        signal: AbortSignal.timeout(130_000),
+        signal: AbortSignal.timeout(SPOKE_TIMEOUT_SECONDS * 1000),
       });
       const text = await forwarded.text();
       res.writeHead(forwarded.status, { "Content-Type": "application/json; charset=utf-8" });
