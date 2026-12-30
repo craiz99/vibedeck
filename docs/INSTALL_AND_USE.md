@@ -71,6 +71,8 @@ What `vibedeck setup` configures:
 | **Claude Code** | `~/.claude/settings.json` (HTTP hooks to `:9200/hooks/claude`, including blocking `PermissionRequest`) | `~/.claude.json` (`mcpServers.vibedeck`) | `~/.claude/skills/vibedeck-agent/SKILL.md` |
 | **OpenAI Codex** | `~/.codex/hooks.json` (`vibedeck hook codex`, including blocking `PermissionRequest` & `SubagentStart`) | `~/.codex/config.toml` (`[mcp_servers.vibedeck]`) | `~/.codex/skills/vibedeck-agent/SKILL.md` |
 
+The hub can wait up to 300 seconds for permission decisions. New Claude and Codex permission hooks allow 315 seconds for forwarding and response time. Setup preserves existing hook entries. If you increase `hook_permission_timeout_sec`, update the VibeDeck `PermissionRequest` timeout in existing hook files to 315 seconds.
+
 > **Important for OpenAI Codex**: Codex requires you to review and trust new hooks once before they execute. Start `codex`, run `/hooks`, and approve the `vibedeck hook codex` entries.
 
 ---

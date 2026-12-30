@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import {
+  HOOK_CLIENT_TIMEOUT_SECONDS,
   getDefaultConfigPath,
   loadConfigFile,
   saveConfigFile,
@@ -83,7 +84,7 @@ async function cmdHook(args: string[]): Promise<void> {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: raw.trim() || "{}",
-      signal: AbortSignal.timeout(125_000),
+      signal: AbortSignal.timeout(HOOK_CLIENT_TIMEOUT_SECONDS * 1000),
     });
     const text = await res.text();
     if (text && text !== "{}") {

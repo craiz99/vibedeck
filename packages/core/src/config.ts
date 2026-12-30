@@ -4,6 +4,12 @@ import path from "node:path";
 import YAML from "yaml";
 import { z } from "zod";
 
+// Allow each outer layer time to return the hub's decision, including on a spoke.
+export const MAX_PERMISSION_SECONDS = 300;
+export const SPOKE_TIMEOUT_SECONDS = MAX_PERMISSION_SECONDS + 5;
+export const HOOK_CLIENT_TIMEOUT_SECONDS = SPOKE_TIMEOUT_SECONDS + 5;
+export const PROVIDER_HOOK_TIMEOUT_SECONDS = HOOK_CLIENT_TIMEOUT_SECONDS + 5;
+
 export const SlotRoleSchema = z.enum([
   "quota",
   "jobs",
@@ -53,7 +59,7 @@ export const VibeDeckConfigSchema = z.object({
           enabled: z.boolean().default(true),
           quota_source: z.enum(["keychain", "file", "auto"]).default("auto"),
           refresh_sec: z.number().int().min(30).default(300),
-          hook_permission_timeout_sec: z.number().int().min(10).max(300).default(120),
+          hook_permission_timeout_sec: z.number().int().min(10).max(MAX_PERMISSION_SECONDS).default(120),
         })
         .default({}),
       codex: z
@@ -61,7 +67,7 @@ export const VibeDeckConfigSchema = z.object({
           enabled: z.boolean().default(true),
           quota_source: z.string().default("~/.codex/auth.json"),
           refresh_sec: z.number().int().min(30).default(300),
-          hook_permission_timeout_sec: z.number().int().min(10).max(300).default(120),
+          hook_permission_timeout_sec: z.number().int().min(10).max(MAX_PERMISSION_SECONDS).default(120),
         })
         .default({}),
     })

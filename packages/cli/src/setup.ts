@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { PROVIDER_HOOK_TIMEOUT_SECONDS } from "@vibedeck/core";
 
 export interface SetupOptions {
   homeDir?: string;
@@ -157,7 +158,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
             {
               type: "http",
               url: hookUrl,
-              timeout: ev === "PermissionRequest" ? 120 : 5,
+              timeout: ev === "PermissionRequest" ? PROVIDER_HOOK_TIMEOUT_SECONDS : 5,
             },
           ],
         });
@@ -212,7 +213,7 @@ export function runProviderSetup(opts: SetupOptions): SetupResult {
             {
               type: "command",
               command: codexCmd,
-              timeout: ev === "PermissionRequest" ? 120 : 5,
+              timeout: ev === "PermissionRequest" ? PROVIDER_HOOK_TIMEOUT_SECONDS : 5,
             },
           ],
         });
