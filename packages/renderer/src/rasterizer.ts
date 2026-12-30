@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
 import type { LogicalKeySlot, RenderedKeyFrame } from "@vibedeck/core";
 import { renderVisualToSvg } from "./templates.js";
@@ -6,6 +7,29 @@ import { renderVisualToSvg } from "./templates.js";
 export interface RasterizedBuffers {
   png: Buffer;
   rgb: Buffer;
+}
+
+const CANDIDATE_FONT_FILES = [
+  // macOS system fonts (explicit list avoids resvg scanning ~500 fonts per render)
+  "/System/Library/Fonts/Helvetica.ttc",
+  "/System/Library/Fonts/HelveticaNeue.ttc",
+  "/System/Library/Fonts/Menlo.ttc",
+  "/System/Library/Fonts/SFNSMono.ttf",
+  "/System/Library/Fonts/Supplemental/Arial.ttf",
+  // Linux system fonts
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+  "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+];
+
+let cachedFontFiles: string[] | null = null;
+
+function resolveFontFiles(): string[] {
+  if (cachedFontFiles !== null) return cachedFontFiles;
+  cachedFontFiles = CANDIDATE_FONT_FILES.filter((p) => fs.existsSync(p));
+  return cachedFontFiles;
 }
 
 export class KeyRenderer {
@@ -25,9 +49,17 @@ export class KeyRenderer {
     const cached = this.cache.get(hash);
     if (cached) return cached;
 
+    const fontFiles = resolveFontFiles();
     const resvg = new Resvg(svg, {
       fitTo: { mode: "width", value: 72 },
-      font: { loadSystemFonts: true },
+      font:
+        fontFiles.length > 0
+          ? {
+              loadSystemFonts: false,
+              fontFiles,
+              defaultFontFamily: process.platform === "darwin" ? "Helvetica" : "DejaVu Sans",
+            }
+          : { loadSystemFonts: true },
     });
     const rendered = resvg.render();
     const png = Buffer.from(rendered.asPng());
