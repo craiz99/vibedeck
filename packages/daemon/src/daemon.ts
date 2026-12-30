@@ -132,6 +132,9 @@ export class VibeDeckDaemon {
 
     this.holdController = new HoldController({
       getSlot: (keyIndex) => this.store.buildLogicalKeys()[keyIndex],
+      // A slot can be reclaimed with a different action under the same ID.
+      getHoldTarget: ({ onPress }) =>
+        onPress.type === "agent_slot_press" ? this.store.getAgentSlotById(onPress.slotId) : undefined,
       onProgress: (keyIndex, progress) => this.store.setHoldProgress(keyIndex, progress),
       onTrigger: (slot) => {
         void this.executeSlotBehavior(slot);
