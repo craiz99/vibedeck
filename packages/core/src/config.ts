@@ -95,6 +95,11 @@ export const VibeDeckConfigSchema = z.object({
   home_layout: z
     .array(HomeSlotConfigSchema)
     .length(15)
+    .refine((slots) => new Set(slots.map((slot) => slot.key)).size === slots.length, {
+      message: "Each home_layout key must be unique",
+    })
+    // The daemon indexes the rendered slots by physical key number.
+    .transform((slots) => slots.sort((a, b) => a.key - b.key))
     .default([
       { key: 0, role: "quota", target: "antigravity", label: "AGY" },
       { key: 1, role: "quota", target: "claude", label: "CLAUDE" },
