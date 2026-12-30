@@ -20,6 +20,16 @@ VibeDeck turns your physical Stream Deck MK.2 into a real-time, two-way vibe-cod
 
 ## Quick Start (macOS)
 
+### One-Command Install (Recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/install-macos.sh | bash
+```
+
+Optional flags (pass via `bash -s --`): `--elgato-plugin` (link the Elgato coexistence `.sdPlugin`), `--hub-url http://<hub>:9200` (secondary Spoke MacBook), `--no-agent`, `--no-setup`.
+
+### Manual Install from Source
+
 ```bash
 git clone https://github.com/craiz99/vibedeck.git
 cd vibedeck

@@ -16,7 +16,29 @@ This guide walks through installing VibeDeck on one or more MacBooks, connecting
 
 ---
 
-## 2. Clone & Build
+## 2. Quick Install (One Command)
+
+Run this on your MacBook to automatically verify Node.js 22+ & pnpm, install VibeDeck to `~/.local/share/vibedeck`, put `vibedeck` on your `PATH`, wire Antigravity/Claude/Codex, and load the macOS LaunchAgent:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/install-macos.sh | bash
+```
+
+Pass flags if you want custom behavior:
+```bash
+# Also symlink the Elgato .sdPlugin coexistence bridge:
+curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/install-macos.sh | bash -s -- --elgato-plugin
+
+# Secondary MacBook (Spoke pointing at your Hub MacBook):
+curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/install-macos.sh | bash -s -- --no-agent --hub-url "http://work-mbp.tailnet.ts.net:9200"
+```
+
+To uninstall later:
+```bash
+curl -fsSL https://raw.githubusercontent.com/craiz99/vibedeck/main/scripts/uninstall-macos.sh | bash
+```
+
+### Manual Clone & Build
 
 ```bash
 git clone https://github.com/craiz99/vibedeck.git
