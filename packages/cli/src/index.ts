@@ -132,10 +132,12 @@ async function cmdSimulate(args: string[]): Promise<void> {
   console.log(await res.text());
 }
 
-async function cmdInstallAgent(): Promise<void> {
-  const plistPath = writeLaunchAgentFile(REPO_ROOT);
+async function cmdInstallAgent(args: string[]): Promise<void> {
+  const homeDir = getFlag(args, "--home");
+  const noLoad = args.includes("--no-load");
+  const plistPath = writeLaunchAgentFile(REPO_ROOT, homeDir);
   console.log(`Wrote LaunchAgent plist: ${plistPath}`);
-  if (process.platform === "darwin") {
+  if (process.platform === "darwin" && !noLoad) {
     try {
       execFileSync("launchctl", ["unload", plistPath], { stdio: "ignore" });
     } catch {
@@ -195,7 +197,7 @@ async function main(): Promise<void> {
       console.log(serializeConfigYaml(loadConfigFile(getFlag(rest, "--config") ?? getDefaultConfigPath())));
       return;
     case "install-agent":
-      return cmdInstallAgent();
+      return cmdInstallAgent(rest);
     case "uninstall-agent":
       return cmdUninstallAgent();
     default:

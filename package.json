@@ -4,6 +4,7 @@
   "private": true,
   "description": "Drive an Elgato Stream Deck MK.2 from macOS across Antigravity, Codex, and Claude Code",
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.0.0",
     "pnpm": ">=9.0.0"

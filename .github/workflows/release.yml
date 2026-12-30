@@ -1,0 +1,95 @@
+name: Release macOS .pkg
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-pkg:
+    name: Build macOS .pkg (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Determine release version
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit & integration tests
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm build
+          pnpm test
+
+      - name: Build self-contained macOS .pkg
+        run: |
+          chmod +x scripts/build-macos-pkg.sh packaging/macos/postinstall
+          ./scripts/build-macos-pkg.sh "${{ steps.meta.outputs.version }}" "${{ matrix.arch }}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibedeck-pkg-${{ matrix.arch }}
+          path: dist-pkg/*
+
+  publish-release:
+    needs: build-pkg
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built .pkg installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "VibeDeck ${TAG}" \
+              --notes "Self-contained macOS \`.pkg\` installers (Apple Silicon \`arm64\` and Intel \`x64\`) bundling Node.js 22, VibeDeck daemon, MCP server, Web Mirror, and automatic Antigravity/Claude/Codex setup.\n\n**Unsigned .pkg install note**: Right-click → Open (or run \`sudo installer -pkg VibeDeck-${TAG}-macos-arm64.pkg -target /\`)."
+          fi
